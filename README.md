@@ -76,15 +76,22 @@ Accessible avec le mot de passe `ADMIN_PASSWORD`, vérifié côté serveur.
 
 | Fichier | Rôle | Responsable |
 |---|---|---|
-| `admin.php`, `README.md` | Espace animateur, documentation | Anthony AKKARI |
-| `sql/base.sql`, `includes/db.php`, `config.php` | Base de données, connexion | Anthony AIT-OUARET |
-| `includes/logique.php`, `tests/test_logique.php` | Tirage, comptage, victoire | Jeffrey |
+| `admin.php` | Espace animateur (statistiques, codes secrets, Lose, remise à zéro) | Anthony AKKARI |
+| `README.md` | Documentation (installation, configuration, règles) | Anthony AKKARI |
+| `includes/auth.php` | Vérification du mot de passe de l'animateur | Anthony AKKARI |
+| `index.php` | Entrée du site, redirige vers le jeu | Anthony AKKARI |
+| `deconnexion.php` | Déconnexion de l'animateur | Anthony AKKARI |
+| `sql/base.sql` | Création de la base, des 3 tables et des badges | Anthony AIT-OUARET |
+| `includes/db.php` | Connexion à la base (PDO) | Anthony AIT-OUARET |
+| `config.php` | Réglages (MySQL, mot de passe animateur, règles) | Anthony AIT-OUARET |
+| `includes/logique.php` | Tirage, comptage des bien placés, victoire | Jeffrey |
+| `tests/test_logique.php` | Tests de la logique | Jeffrey |
 | `includes/fonctions.php` | Requêtes SQL et fonctions métier | Christophe |
-| `jeu.php`, `assets/jeu.js` | Interface de jeu | Malick |
-| `classement.php`, `includes/haut.php`, `includes/bas.php`, `assets/style.css` | Design, classement | Kingston |
-
-`includes/auth.php` gère le mot de passe de l'animateur ; `index.php` redirige vers le jeu ;
-`deconnexion.php` déconnecte l'animateur.
+| `jeu.php` | Page de jeu | Malick |
+| `assets/jeu.js` | Simulation du lecteur de badges (clic) | Malick |
+| `classement.php` | Classement des équipes gagnantes | Kingston |
+| `includes/haut.php`, `includes/bas.php` | En-tête/menu et pied de page | Kingston |
+| `assets/style.css` | Design | Kingston |
 
 ## Tests
 
