@@ -1,31 +1,31 @@
 <?php
 /**
  * FICHIER : includes/fonctions.php
- * RESPONSABLE : Christophe (Requêtes SQL & Fonctions métiers)
+ * RESPONSABLE : Christophe (Requêtes SQL & fonctions métier)
  * DESCRIPTION : Fonctions faisant le lien entre la base de données MySQL ($pdo)
  *               et les pages Web de l'application.
  */
 
 require_once __DIR__ . '/logique.php';
 
+/* =========================================================
+ *  Badges
+ * ========================================================= */
+
 /**
  * Récupère la liste complète des badges disponibles dans la base de données.
  *
- * @param PDO $pdo Instance de connexion à la BDD
- * @return array Liste associative des badges (id, code_badge, nom[, couleur])
+ * @return array Liste des badges (id, code_badge, nom, couleur)
  */
 function recupererTousLesBadges(PDO $pdo): array
 {
-    $requete = $pdo->query('SELECT * FROM badges ORDER BY id ASC');
+    $requete = $pdo->query('SELECT id, code_badge, nom, couleur FROM badges ORDER BY id ASC');
 
     return $requete->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**
- * Récupère uniquement les codes des badges (ex : ['1', '2', '3', '4']).
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @return array Liste des codes de badges sous forme de chaînes
+ * Récupère uniquement les codes des badges (ex : ['BADGE_ROUGE', 'BADGE_BLEU', ...]).
  */
 function recupererCodesBadges(PDO $pdo): array
 {
@@ -36,102 +36,49 @@ function recupererCodesBadges(PDO $pdo): array
 }
 
 /**
- * Crée une nouvelle partie locale (sans lien ACE) et renvoie son identifiant.
- * Utile pour les tests locaux ou un lancement autonome hors site ACE.
+ * Indexe les badges par code_badge, pour retrouver vite la couleur d'un code.
+ */
+function indexerBadgesParCode(array $badges): array
+{
+    $index = [];
+    foreach ($badges as $badge) {
+        $index[(string) $badge['code_badge']] = $badge;
+    }
+    return $index;
+}
+
+/* =========================================================
+ *  Parties
+ * ========================================================= */
+
+/**
+ * Crée une nouvelle partie (statut « en_cours ») quand l'équipe lance le jeu.
  *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param string $nomEquipe Nom de l'équipe
- * @param array $combinaisonSecrete Tableau des codes de la combinaison secrète générée
- * @param string $statut Statut initial ('en_cours' ou 'en_attente')
+ * @param string $nomEquipe Nom saisi par l'équipe sur jeu.php
+ * @param array $combinaisonSecrete Codes de la combinaison secrète générée
  * @return int Identifiant de la partie créée
  */
-function creerNouvellePartie(
-    PDO $pdo,
-    string $nomEquipe,
-    array $combinaisonSecrete,
-    string $statut = 'en_cours'
-): int {
-    if (!in_array($statut, ['en_attente', 'en_cours'], true)) {
-        $statut = 'en_cours';
-    }
-
-    $sql = 'INSERT INTO parties (nom_equipe, combinaison_secrete, statut, date_debut)
-            VALUES (:nom_equipe, :combinaison, :statut, NOW())';
+function creerNouvellePartie(PDO $pdo, string $nomEquipe, array $combinaisonSecrete): int
+{
+    $sql = "INSERT INTO parties (nom_equipe, combinaison_secrete, statut, date_debut)
+            VALUES (:nom_equipe, :combinaison, 'en_cours', NOW())";
 
     $requete = $pdo->prepare($sql);
     $requete->execute([
-        'nom_equipe'  => mb_substr(trim($nomEquipe), 0, 100),
+        'nom_equipe'  => $nomEquipe,
         'combinaison' => formaterCombinaisonEnTexte($combinaisonSecrete),
-        'statut'      => $statut,
     ]);
 
     return (int) $pdo->lastInsertId();
 }
 
 /**
- * Récupère la partie d'une équipe ACE (une seule partie par équipe).
- *
- * @param PDO $pdo Instance de connexion à la BDD du jeu
- * @param string $idEquipeAce Identifiant (UUID) de l'équipe sur le site ACE
- * @return array|null La partie, ou null si l'équipe n'a pas encore joué
- */
-function recupererPartieParEquipeAce(PDO $pdo, string $idEquipeAce): ?array
-{
-    $requete = $pdo->prepare('SELECT * FROM parties WHERE id_equipe_ace = :id LIMIT 1');
-    $requete->execute(['id' => $idEquipeAce]);
-    $partie = $requete->fetch(PDO::FETCH_ASSOC);
-
-    return $partie ?: null;
-}
-
-/**
- * Crée la partie d'une équipe ACE à sa première connexion :
- * ordre secret tiré au sort, statut « en_cours », chrono lancé maintenant.
- * Si l'équipe a déjà une partie (deux appareils en même temps), on renvoie celle-là.
- *
- * @param PDO $pdo Instance de connexion à la BDD du jeu
- * @param string $idEquipeAce Identifiant (UUID) de l'équipe sur le site ACE
- * @param string $nomEquipe Nom de l'équipe sur le site ACE
- * @param array $combinaisonSecrete Tableau des codes de la combinaison secrète générée
- * @return array La partie de l'équipe
- */
-function creerPartiePourEquipeAce(PDO $pdo, string $idEquipeAce, string $nomEquipe, array $combinaisonSecrete): array
-{
-    $sql = "INSERT INTO parties (id_equipe_ace, nom_equipe, combinaison_secrete, statut, date_debut)
-            VALUES (:id_equipe_ace, :nom_equipe, :combinaison, 'en_cours', NOW())";
-
-    try {
-        $requete = $pdo->prepare($sql);
-        $requete->execute([
-            'id_equipe_ace' => $idEquipeAce,
-            'nom_equipe'    => mb_substr(trim($nomEquipe), 0, 100),
-            'combinaison'   => formaterCombinaisonEnTexte($combinaisonSecrete),
-        ]);
-    } catch (PDOException $e) {
-        // 23000 = doublon : l'équipe vient d'être créée depuis un autre appareil
-        if ($e->getCode() !== '23000') {
-            throw $e;
-        }
-    }
-
-    return recupererPartieParEquipeAce($pdo, $idEquipeAce);
-}
-
-/**
- * Récupère les informations d'une partie à partir de son ID.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie en cours
- * @return array|null Tableau associatif contenant les infos de la partie, ou null si introuvable
+ * Récupère les informations d'une partie à partir de son ID (null si introuvable).
  */
 function recupererPartie(PDO $pdo, int $idPartie): ?array
 {
-    $sql = 'SELECT * FROM parties WHERE id = :id';
-
-    $requete = $pdo->prepare($sql);
-    $requete->execute([
-        'id' => $idPartie,
-    ]);
+    $requete = $pdo->prepare('SELECT * FROM parties WHERE id = :id');
+    $requete->execute(['id' => $idPartie]);
 
     $partie = $requete->fetch(PDO::FETCH_ASSOC);
 
@@ -139,32 +86,10 @@ function recupererPartie(PDO $pdo, int $idPartie): ?array
 }
 
 /**
- * Démarre une partie à la première connexion de l'équipe :
- * statut « en_cours » et chrono remis à l'heure actuelle.
+ * Enregistre un essai dans la table `tentatives`.
  *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie
- * @return bool True si la partie est bien passée de 'en_attente' à 'en_cours'
- */
-function demarrerPartie(PDO $pdo, int $idPartie): bool
-{
-    $requete = $pdo->prepare(
-        "UPDATE parties SET statut = 'en_cours', date_debut = NOW()
-         WHERE id = :id AND statut = 'en_attente'"
-    );
-    $requete->execute(['id' => $idPartie]);
-
-    return $requete->rowCount() === 1;
-}
-
-/**
- * Enregistre une tentative d'équipe dans la table `tentatives`.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie en cours
- * @param array $proposition Tableau ordonné des codes de badges testés par le joueur
- * @param int $nbCorrects Nombre de badges bien placés calculé par compterBadgesCorrects()
- * @return bool True si l'insertion a réussi, False sinon
+ * @param array $proposition Codes des badges proposés, dans l'ordre
+ * @param int $nbCorrects Nombre de badges bien placés (compterBadgesCorrects())
  */
 function enregistrerTentative(PDO $pdo, int $idPartie, array $proposition, int $nbCorrects): bool
 {
@@ -181,11 +106,7 @@ function enregistrerTentative(PDO $pdo, int $idPartie, array $proposition, int $
 }
 
 /**
- * Récupère la liste de toutes les tentatives effectuées lors d'une partie.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie en cours
- * @return array Liste des tentatives (du premier au dernier essai)
+ * Récupère tous les essais d'une partie (du premier au dernier).
  */
 function recupererHistoriqueTentatives(PDO $pdo, int $idPartie): array
 {
@@ -198,27 +119,7 @@ function recupererHistoriqueTentatives(PDO $pdo, int $idPartie): array
 }
 
 /**
- * Compte le nombre de tentatives déjà enregistrées pour une partie.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie
- * @return int Nombre d'essais
- */
-function compterTentatives(PDO $pdo, int $idPartie): int
-{
-    $requete = $pdo->prepare('SELECT COUNT(*) FROM tentatives WHERE id_partie = :id_partie');
-    $requete->execute(['id_partie' => $idPartie]);
-
-    return (int) $requete->fetchColumn();
-}
-
-/**
- * Clôture une partie lorsque l'équipe a trouvé la bonne combinaison.
- * Met le statut à 'gagne', enregistre date_fin et calcule temps_secondes.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie gagnée
- * @return bool True si la mise à jour a réussi
+ * Victoire (4/4) : statut « gagne », date de fin et temps total en secondes.
  */
 function declarerVictoirePartie(PDO $pdo, int $idPartie): bool
 {
@@ -226,11 +127,16 @@ function declarerVictoirePartie(PDO $pdo, int $idPartie): bool
 }
 
 /**
- * Clôture une partie perdue (abandon, bouton « Terminer » animateur ou max d'essais atteint).
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie
- * @return bool True si la mise à jour a réussi
+ * Défaite (Lose) : déclarée par l'animateur, ou nombre d'essais maximum atteint.
+ * L'équipe passe ensuite à la suite de l'escape game.
+ */
+function declarerDefaitePartie(PDO $pdo, int $idPartie): bool
+{
+    return terminerPartie($pdo, $idPartie, 'perdu');
+}
+
+/**
+ * Abandon : l'équipe arrête elle-même la partie.
  */
 function declarerAbandonPartie(PDO $pdo, int $idPartie): bool
 {
@@ -238,21 +144,20 @@ function declarerAbandonPartie(PDO $pdo, int $idPartie): bool
 }
 
 /**
- * Passe une partie « en_attente » ou « en_cours » au statut donné et calcule sa durée.
+ * Clôture une partie « en_cours » avec le statut donné et calcule sa durée.
  * La condition sur le statut évite de clôturer deux fois la même partie.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $idPartie Identifiant de la partie
- * @param string $statut Statut final ('gagne' ou 'abandon')
- * @return bool True si une partie a bien été clôturée
  */
 function terminerPartie(PDO $pdo, int $idPartie, string $statut): bool
 {
+    if (!in_array($statut, ['gagne', 'perdu', 'abandon'], true)) {
+        return false;
+    }
+
     $sql = "UPDATE parties
             SET statut = :statut,
                 date_fin = NOW(),
-                temps_secondes = GREATEST(0, TIMESTAMPDIFF(SECOND, date_debut, NOW()))
-            WHERE id = :id AND statut IN ('en_attente', 'en_cours')";
+                temps_secondes = TIMESTAMPDIFF(SECOND, date_debut, NOW())
+            WHERE id = :id AND statut = 'en_cours'";
 
     $requete = $pdo->prepare($sql);
     $requete->execute([
@@ -264,11 +169,9 @@ function terminerPartie(PDO $pdo, int $idPartie, string $statut): bool
 }
 
 /**
- * Récupère le classement des meilleures équipes (parties gagnées).
+ * Classement des équipes gagnantes : trié par temps, puis par nombre d'essais.
  *
- * @param PDO $pdo Instance de connexion à la BDD
- * @param int $limite Nombre maximum d'équipes à afficher (par défaut 10)
- * @return array Tableau contenant id, nom_equipe, temps_secondes et nb_essais
+ * @param int $limite Nombre maximum d'équipes (top 10 par défaut)
  */
 function recupererClassement(PDO $pdo, int $limite = 10): array
 {
@@ -291,17 +194,13 @@ function recupererClassement(PDO $pdo, int $limite = 10): array
 }
 
 /**
- * Récupère toutes les parties enregistrées dans la BDD.
- * Utilisée notamment par l'espace animateur.
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @return array Liste de toutes les parties (avec leur nombre d'essais)
+ * Toutes les parties, les plus récentes d'abord, avec leur nombre d'essais
+ * (espace animateur).
  */
 function recupererToutesLesParties(PDO $pdo): array
 {
     $sql = "SELECT
                 p.id,
-                p.id_equipe_ace,
                 p.nom_equipe,
                 p.statut,
                 p.combinaison_secrete,
@@ -311,20 +210,15 @@ function recupererToutesLesParties(PDO $pdo): array
                 COUNT(t.id) AS nb_essais
             FROM parties p
             LEFT JOIN tentatives t ON t.id_partie = p.id
-            GROUP BY p.id, p.id_equipe_ace, p.nom_equipe, p.statut, p.combinaison_secrete,
+            GROUP BY p.id, p.nom_equipe, p.statut, p.combinaison_secrete,
                      p.date_debut, p.date_fin, p.temps_secondes
             ORDER BY p.date_debut DESC, p.id DESC";
 
-    $requete = $pdo->query($sql);
-
-    return $requete->fetchAll(PDO::FETCH_ASSOC);
+    return $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 }
 
 /**
- * Réinitialise l'historique des parties (réservé à admin.php).
- *
- * @param PDO $pdo Instance de connexion à la BDD
- * @return bool True si la réinitialisation a fonctionné
+ * Supprime toutes les parties et tous les essais (entre deux sessions).
  */
 function reinitialiserToutesLesParties(PDO $pdo): bool
 {
@@ -341,17 +235,12 @@ function reinitialiserToutesLesParties(PDO $pdo): bool
         return false;
     }
 
-    // Repartir des numéros d'équipe 1, 2, 3... (sans bloquer si le compte SQL n'a pas ALTER)
-    try {
-        $pdo->exec('ALTER TABLE tentatives AUTO_INCREMENT = 1');
-        $pdo->exec('ALTER TABLE parties AUTO_INCREMENT = 1');
-    } catch (PDOException $e) {
-        error_log('[Badges Game] Impossible de réinitialiser AUTO_INCREMENT : ' . $e->getMessage());
-    }
+    // Repartir des numéros 1, 2, 3...
+    $pdo->exec('ALTER TABLE tentatives AUTO_INCREMENT = 1');
+    $pdo->exec('ALTER TABLE parties AUTO_INCREMENT = 1');
 
     return true;
 }
-
 
 /* =========================================================
  *  Petits utilitaires d'affichage et de sécurité
@@ -359,15 +248,11 @@ function reinitialiserToutesLesParties(PDO $pdo): bool
 
 /**
  * Convertit des secondes en texte lisible : 125 -> "2 min 05 s"
- *
- * @param int $secondes Durée en secondes
- * @return string Durée formatée
  */
 function formaterTemps(int $secondes): string
 {
-    $secondes = max(0, $secondes);
-    $minutes  = intdiv($secondes, 60);
-    $reste    = $secondes % 60;
+    $minutes = intdiv($secondes, 60);
+    $reste   = $secondes % 60;
 
     if ($minutes === 0) {
         return $reste . ' s';
@@ -376,7 +261,29 @@ function formaterTemps(int $secondes): string
 }
 
 /**
- * Jeton anti-CSRF stocké en session (protège les formulaires POST sensibles).
+ * HTML d'un badge coloré (couleur lue dans la table badges).
+ * La lettre affichée est l'initiale de la couleur (R, B, J, V...).
+ *
+ * @param array|null $badge Ligne de la table badges (null = badge inconnu)
+ * @param string $classes Classes CSS en plus (ex. 'badge-petit')
+ */
+function afficherBadge(?array $badge, string $classes = ''): string
+{
+    if ($badge === null) {
+        return '<span class="badge ' . htmlspecialchars($classes) . '" title="Badge inconnu">?</span>';
+    }
+
+    $mots   = preg_split('/\s+/', trim((string) $badge['nom']));
+    $lettre = mb_strtoupper(mb_substr((string) end($mots), 0, 1));
+
+    return '<span class="badge ' . htmlspecialchars($classes) . '"'
+         . ' style="--couleur-badge: ' . htmlspecialchars($badge['couleur']) . '"'
+         . ' title="' . htmlspecialchars($badge['nom']) . '">'
+         . htmlspecialchars($lettre) . '</span>';
+}
+
+/**
+ * Jeton anti-CSRF stocké en session (protège les formulaires POST).
  */
 function jetonCsrf(): string
 {
