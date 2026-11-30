@@ -1,57 +1,66 @@
 /* =========================================================
- *  Simulation du lecteur de badges (côté navigateur)
- =RESPONSABLE = Malick
+ *  FICHIER : assets/jeu.js (JavaScript natif ES6, sans bibliothèque)
+ *  RESPONSABLE : Malick (Interface de jeu)
+ *  Simulation du lecteur de badges (V1, sans matériel) :
  *  - un clic (ou une touche 1/2/3/4, ou A/B/C/D) = un badge présenté
+ *    (1 ou A = 1er badge du lecteur, 2 ou B = 2e badge...)
  *  - Retour arrière : retire le dernier badge ; Échap : recommence
- *  - après le dernier badge, la séquence est envoyée au serveur PHP
+ *  - après le dernier badge, l'essai est envoyé au serveur PHP
  *  Le code secret n'est JAMAIS connu du navigateur.
  * ========================================================= */
-(function () {
+(() => {
     'use strict';
 
-    var formulaire = document.getElementById('form-proposition');
+    const formulaire = document.getElementById('form-proposition');
     if (!formulaire) {
-        return; // partie terminée : rien à simuler
+        return; // pas de partie en cours : rien à simuler
     }
 
-    var taille       = parseInt(formulaire.dataset.taille, 10) || 4;
-    var champ        = document.getElementById('proposition');
-    var zoneSequence = document.getElementById('sequence');
-    var boutonEffacer = document.getElementById('bouton-effacer');
-    var boutonsBadges = Array.prototype.slice.call(formulaire.querySelectorAll('.lecteur button.badge'));
-    var sequence     = [];
-    var envoiEnCours = false;
+    const taille        = Number.parseInt(formulaire.dataset.taille, 10) || 4;
+    const champ         = document.getElementById('proposition');
+    const zoneSequence  = document.getElementById('sequence');
+    const boutonEffacer = document.getElementById('bouton-effacer');
+    const boutonsBadges = [...formulaire.querySelectorAll('.lecteur button.badge')];
+
+    let sequence     = [];
+    let envoiEnCours = false;
 
     // JavaScript actif : on masque la saisie manuelle
     document.getElementById('saisie-manuelle').hidden = true;
 
-    function afficher() {
+    const boutonDuCode = (code) => boutonsBadges.find((b) => b.dataset.code === code);
+
+    const afficher = () => {
         zoneSequence.innerHTML = '';
 
-        for (var i = 0; i < taille; i++) {
-            var case_ = document.createElement('span');
+        for (let i = 0; i < taille; i++) {
+            const caseBadge = document.createElement('span');
+
             if (i < sequence.length) {
-                case_.className = 'badge badge-' + sequence[i];
-                case_.textContent = sequence[i];
+                const bouton = boutonDuCode(sequence[i]);
+                caseBadge.className = 'badge';
+                caseBadge.style.setProperty('--couleur-badge', bouton.dataset.couleur);
+                caseBadge.textContent = bouton.dataset.lettre;
+                caseBadge.title = bouton.getAttribute('aria-label');
             } else {
-                case_.className = 'badge emplacement';
-                case_.textContent = i + 1;
+                caseBadge.className = 'badge emplacement';
+                caseBadge.textContent = String(i + 1);
             }
-            zoneSequence.appendChild(case_);
+            zoneSequence.appendChild(caseBadge);
         }
 
-        boutonsBadges.forEach(function (bouton) {
-            var dejaPasse = sequence.indexOf(bouton.dataset.code) !== -1;
-            bouton.disabled = dejaPasse || envoiEnCours;
-            bouton.classList.toggle('selectionne', dejaPasse);
+        boutonsBadges.forEach((bouton) => {
+            const dejaPresente = sequence.includes(bouton.dataset.code);
+            bouton.disabled = dejaPresente || envoiEnCours;
+            bouton.classList.toggle('selectionne', dejaPresente);
         });
 
         boutonEffacer.disabled = sequence.length === 0 || envoiEnCours;
-        champ.value = sequence.join(',');
-    }
+        champ.value = sequence.join(','); // codes des badges, ex. BADGE_ROUGE,BADGE_BLEU,...
+    };
 
-    function presenterBadge(code) {
-        if (envoiEnCours || sequence.length >= taille || sequence.indexOf(code) !== -1) {
+    const presenterBadge = (code) => {
+        if (envoiEnCours || sequence.length >= taille || sequence.includes(code)) {
             return;
         }
 
@@ -61,34 +70,30 @@
             envoiEnCours = true;
             afficher();
             // Petite pause pour voir le dernier badge avant l'envoi
-            setTimeout(function () {
-                formulaire.submit();
-            }, 600);
+            setTimeout(() => formulaire.submit(), 600);
             return;
         }
 
         afficher();
-    }
+    };
 
-    boutonsBadges.forEach(function (bouton) {
-        bouton.addEventListener('click', function () {
-            presenterBadge(bouton.dataset.code);
-        });
+    boutonsBadges.forEach((bouton) => {
+        bouton.addEventListener('click', () => presenterBadge(bouton.dataset.code));
     });
 
-    boutonEffacer.addEventListener('click', function () {
+    boutonEffacer.addEventListener('click', () => {
         if (!envoiEnCours) {
             sequence = [];
             afficher();
         }
     });
 
-    document.addEventListener('keydown', function (e) {
+    document.addEventListener('keydown', (e) => {
         if (e.ctrlKey || e.metaKey || e.altKey || envoiEnCours) {
             return;
         }
 
-        var touche = e.key.toUpperCase();
+        const touche = e.key.toUpperCase();
 
         if (touche === 'BACKSPACE') {
             sequence.pop();
@@ -102,13 +107,11 @@
             return;
         }
 
-        // Touche = code du badge (1, 2, 3, 4...)
-        var bouton = boutonsBadges.filter(function (b) {
-            return b.dataset.code.toUpperCase() === touche;
-        })[0];
-
-        // Ou lettre A, B, C, D... = 1er, 2e, 3e, 4e badge
-        if (!bouton && /^[A-Z]$/.test(touche)) {
+        // Touche 1, 2, 3... ou A, B, C... = 1er, 2e, 3e badge du lecteur
+        let bouton = null;
+        if (/^[1-9]$/.test(touche)) {
+            bouton = boutonsBadges[Number(touche) - 1];
+        } else if (/^[A-Z]$/.test(touche)) {
             bouton = boutonsBadges[touche.charCodeAt(0) - 65];
         }
 
