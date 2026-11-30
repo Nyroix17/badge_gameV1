@@ -1,0 +1,541 @@
+/* =========================================================
+ *  Jeu des Badges — feuille de style
+ *  RESPONSABLE : Kingston (Design)
+ *  Aucune ressource externe : fonctionne sans Internet
+ * ========================================================= */
+
+/* ---------- 1. Variables : on change une couleur ici, elle change partout ---------- */
+:root {
+    --fond: #0d1117;
+    --fond-carte: #161b22;
+    --bordure: #30363d;
+    --texte: #e6edf3;
+    --texte-doux: #8b949e;
+    --accent: #2ee6a6;          /* vert « terminal » : couleur principale */
+    --accent-fonce: #1fb985;
+    --danger: #ff5c5c;
+    --rayon: 10px;
+    --largeur-max: 960px;
+    --police: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --police-mono: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;              /* colle le pied de page en bas, même si la page est courte */
+    flex-direction: column;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: var(--police);
+    font-size: 1.125rem;
+    line-height: 1.5;
+}
+
+h1, h2, h3 {
+    margin: 0 0 1rem;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+a {
+    color: var(--accent);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---------- 3. En-tête ---------- */
+.entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.5rem;
+    background: var(--fond-carte);
+    border-bottom: 1px solid var(--bordure);
+}
+
+.logo {
+    font-family: var(--police-mono);
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.menu {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.menu a {
+    padding: 0.6rem 1.1rem;
+    border-radius: var(--rayon);
+    color: var(--texte);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.menu a:hover {
+    background: var(--bordure);
+}
+
+.menu a.actif {
+    background: var(--accent);
+    color: var(--fond);
+}
+
+/* ---------- 4. Contenu central ---------- */
+.contenu {
+    flex: 1;                    /* prend toute la place libre entre l'en-tête et le pied */
+    width: 100%;
+    max-width: var(--largeur-max);
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+}
+
+/* ---------- 5. Pied de page ---------- */
+.pied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--bordure);
+    color: var(--texte-doux);
+    font-size: 0.875rem;
+}
+
+.pied p {
+    margin: 0;
+}
+
+.lien-discret {
+    color: var(--texte-doux);
+    font-size: 0.8rem;
+    text-decoration: none;
+    opacity: 0.6;
+}
+
+.lien-discret:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+/* ---------- 6. Petits écrans (téléphone, petite tablette) ---------- */
+@media (max-width: 600px) {
+    .entete {
+        flex-direction: column;
+    }
+
+    .contenu {
+        padding: 1.25rem 1rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    .pied {
+        flex-direction: column;
+        text-align: center;
+    }
+}
+
+/* =========================================================
+ *  COMPOSANTS PARTAGÉS (utilisés par jeu.php, classement.php, admin.php)
+ * ========================================================= */
+
+/* ---------- 7. Boutons ---------- */
+.bouton {
+    display: inline-block;
+    padding: 0.8rem 1.6rem;
+    border: none;
+    border-radius: var(--rayon);
+    background: var(--accent);
+    color: var(--fond);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+}
+
+.bouton:hover {
+    background: var(--accent-fonce);
+}
+
+.bouton:active {
+    transform: scale(0.97);
+}
+
+.bouton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.bouton-secondaire {
+    background: transparent;
+    color: var(--texte);
+    border: 2px solid var(--bordure);
+}
+
+.bouton-secondaire:hover {
+    background: var(--bordure);
+}
+
+.bouton-danger {
+    background: var(--danger);
+    color: #fff;
+}
+
+.bouton-danger:hover {
+    background: #e04848;
+}
+
+/* ---------- 8. Cartes et formulaires ---------- */
+.carte {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    background: var(--fond-carte);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+}
+
+label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"] {
+    width: 100%;
+    max-width: 400px;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    background: var(--fond);
+    color: var(--texte);
+    border: 2px solid var(--bordure);
+    border-radius: var(--rayon);
+    font: inherit;
+}
+
+input:focus {
+    border-color: var(--accent);
+}
+
+/* ---------- 9. Messages (succès / erreur) ---------- */
+.message {
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.25rem;
+    border-left: 5px solid;
+    border-radius: var(--rayon);
+}
+
+.message-succes {
+    background: rgba(46, 230, 166, 0.1);
+    border-color: var(--accent);
+}
+
+.message-erreur {
+    background: rgba(255, 92, 92, 0.1);
+    border-color: var(--danger);
+}
+
+/* ---------- 10. Tableaux (classement, historique, admin) ---------- */
+.tableau-conteneur {
+    overflow-x: auto;           /* le tableau défile au lieu de casser la page sur mobile */
+}
+
+.tableau {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--fond-carte);
+    border-radius: var(--rayon);
+    overflow: hidden;
+}
+
+.tableau th,
+.tableau td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--bordure);
+}
+
+.tableau th {
+    background: var(--bordure);
+    color: var(--texte-doux);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.tableau tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.tableau tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.tableau .nombre {
+    text-align: right;
+    font-family: var(--police-mono);
+}
+
+/* Podium du classement : or, argent, bronze */
+.rang {
+    width: 4rem;
+    font-family: var(--police-mono);
+    font-weight: 700;
+}
+
+.rang-1 { background: rgba(255, 215, 0, 0.07); }
+.rang-1 .rang { color: #ffd700; }
+.rang-2 .rang { color: #c0c0c0; }
+.rang-3 .rang { color: #cd7f32; }
+
+.vide {
+    padding: 2rem;
+    text-align: center;
+    color: var(--texte-doux);
+}
+
+/* ---------- 11. Badges colorés ---------- */
+.rangee-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.badge {
+    --couleur-badge: var(--texte-doux);   /* couleur par défaut si aucune classe badge-X */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: var(--couleur-badge);
+    box-shadow: 0 0 12px var(--couleur-badge);
+    color: var(--fond);
+    font-family: var(--police-mono);
+    font-size: 1.25rem;
+    font-weight: 700;
+    overflow: hidden;           /* un texte trop long ne déforme pas le badge */
+    white-space: nowrap;
+    user-select: none;
+}
+
+button.badge {
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+
+button.badge:hover { transform: scale(1.08); }
+button.badge:active { transform: scale(0.95); }
+
+.badge.selectionne {
+    outline: 4px solid var(--texte);
+    outline-offset: 3px;
+}
+
+.badge-petit {                  /* pour l'historique des essais */
+    width: 2rem;
+    height: 2rem;
+    border-width: 2px;
+    box-shadow: none;
+    font-size: 0.85rem;
+}
+
+/* Une couleur par code_badge (de 1 à 6, comme prévu dans le cahier des charges) */
+.badge-1 { --couleur-badge: #ff4d4d; }   /* rouge  */
+.badge-2 { --couleur-badge: #4da6ff; }   /* bleu   */
+.badge-3 { --couleur-badge: #ffd84d; }   /* jaune  */
+.badge-4 { --couleur-badge: #4dff88; }   /* vert   */
+.badge-5 { --couleur-badge: #c77dff; }   /* violet */
+.badge-6 { --couleur-badge: #ff9f43; }   /* orange */
+
+/* Mêmes couleurs si code_badge vaut BADGE_ROUGE, BADGE_BLEU... (voir sql/base.sql) */
+.badge-BADGE_ROUGE  { --couleur-badge: #ff4d4d; }
+.badge-BADGE_BLEU   { --couleur-badge: #4da6ff; }
+.badge-BADGE_JAUNE  { --couleur-badge: #ffd84d; }
+.badge-BADGE_VERT   { --couleur-badge: #4dff88; }
+.badge-BADGE_VIOLET { --couleur-badge: #c77dff; }
+.badge-BADGE_ORANGE { --couleur-badge: #ff9f43; }
+
+/* La couleur de la base (colonne badges.couleur) passe avant tout le reste :
+ *   <span class="badge" style="--couleur-badge: #FF0000">…</span>              */
+
+/* ---------- 12. Petits écrans : composants ---------- */
+@media (max-width: 600px) {
+    .badge:not(.badge-petit) {
+        width: 3.5rem;
+        height: 3.5rem;
+        font-size: 1rem;
+    }
+
+    .tableau th,
+    .tableau td {
+        padding: 0.6rem 0.5rem;
+    }
+
+    .bouton {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+/* =========================================================
+ *  COMPLÉMENTS pour jeu.php et admin.php
+ * ========================================================= */
+
+/* ---------- 13. Utilitaires ---------- */
+[hidden] {
+    display: none !important;   /* jeu.js masque la saisie manuelle avec l'attribut hidden */
+}
+
+.texte-doux {
+    color: var(--texte-doux);
+    font-size: 0.95rem;
+}
+
+.titre-section {
+    margin-top: 2.5rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1rem 0 1.5rem;
+}
+
+.bouton-petit {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.9rem;
+}
+
+.message h2 {
+    margin-bottom: 0.5rem;
+}
+
+.message .bouton {
+    margin: 0.5rem 0.5rem 0 0;
+}
+
+code {
+    padding: 0.1rem 0.4rem;
+    background: var(--fond);
+    border-radius: 4px;
+    font-family: var(--police-mono);
+    font-size: 0.9em;
+}
+
+/* ---------- 14. Page de jeu ---------- */
+.lecteur {
+    margin: 1rem 0;
+    padding: 1.5rem;
+    background: var(--fond);
+    border: 2px dashed var(--bordure);
+    border-radius: var(--rayon);
+}
+
+.sequence {
+    margin: 1rem 0;
+    padding: 1rem;
+}
+
+.rangee-gauche {
+    justify-content: flex-start;
+}
+
+.badge.emplacement {            /* case vide de la séquence */
+    background: transparent;
+    border: 3px dashed var(--bordure);
+    box-shadow: none;
+    color: var(--texte-doux);
+}
+
+button.badge:disabled {         /* badge déjà passé dans la séquence */
+    opacity: 0.35;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.saisie-manuelle {
+    margin-top: 1rem;
+}
+
+/* ---------- 15. Espace animateur ---------- */
+.statistiques {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.statistiques .carte {
+    margin-bottom: 0;
+    text-align: center;
+    color: var(--texte-doux);
+}
+
+.chiffre {
+    display: block;
+    font-family: var(--police-mono);
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.code-secret {
+    white-space: nowrap;
+}
+
+.zone-danger {
+    margin-top: 2.5rem;
+    border-color: var(--danger);
+}
+
+.zone-danger h2 {
+    color: var(--danger);
+}
+
+/* ---------- 16. Petits écrans : compléments ---------- */
+@media (max-width: 600px) {
+    .lecteur {
+        padding: 1rem;
+    }
+
+    .statistiques {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .chiffre {
+        font-size: 1.4rem;
+    }
+
+    .bouton-petit {
+        width: auto;            /* le bouton du tableau admin ne prend pas toute la largeur */
+    }
+}
